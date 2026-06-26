@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Profil & CMS - Faiqotun Nisa</title>
+    <!-- Font Poppins -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <!-- Font Awesome untuk Ikon Menu Sidebar -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Leaflet.js CSS & JS (Praktikum 4) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Web App Manifest agar website bisa di-install ke HP/Laptop -->
+    <link rel="manifest" href="manifest.json" />
+    <meta name="theme-color" content="#089182" />
+
+    <!-- Pengaturan Tambahan Khusus iOS/Safari -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="ProfilKu" />
+    
+    <style>
+        :root {
+            /* Perubahan Palet Warna ke Silver & Putih Kontemporer */
+            --primary: #5A626A;        /* Slate Gray / Silver Tua untuk aksen tekstual */
+            --pink-accent: #deeppink;
+            --bg-light: #F4F6F9;       /* Background utama putih abu-abu bersih */
+            --text-dark: #2D3136;
+            --sidebar-silver: linear-gradient(135deg, #E2E8F0 0%, #CBD5E1 100%); /* Gradasi Silver Premium */
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        body { background-color: var(--bg-light); display: flex; height: 100vh; overflow: hidden; }
+
+        /* SIDEBAR BARU: Menggunakan Nuansa Silver & Putih */
+        .sidebar {
+            width: 290px; 
+            background: var(--sidebar-silver); 
+            color: #334155; /* Teks abu-abu gelap agar kontras dengan background silver */
+            padding: 35px 22px; 
+            display: flex; 
+            flex-direction: column;
+            border-top-right-radius: 30px; 
+            border-bottom-right-radius: 30px;
+            box-shadow: 4px 0 20px rgba(0,0,0,0.06);
+            position: relative;
+        }
+
+        /* Rebranding Header: Menggunakan nama Content Management System */
+        .brand { 
+            font-size: 15px; 
+            font-weight: 600; 
+            margin-bottom: 35px; 
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #1E293B;
+            border-bottom: 2px solid rgba(255,255,255,0.6);
+            padding-bottom: 15px;
+            text-transform: uppercase;
+        }
+        .brand i { color: #475569; font-size: 18px; }
+
+        .nav-links { list-style: none; flex-grow: 1; }
+        .nav-links li { margin-bottom: 10px; }
+        
+        /* Styling Link Menu pada Latar Belakang Silver */
+        .nav-links li a { 
+            display: flex; 
+            align-items: center;
+            gap: 14px;
+            padding: 12px 16px; 
+            color: #475569; 
+            text-decoration: none; 
+            font-size: 13.5px;
+            font-weight: 500;
+            border-radius: 12px;
+            transition: all 0.25s ease; 
+        }
+        .nav-links li a i { font-size: 15px; width: 20px; text-align: center; }
+        
+        /* Efek Hover State */
+        .nav-links li a:hover { 
+            background: rgba(255, 255, 255, 0.5); 
+            color: #0F172A; 
+            transform: translateX(4px);
+        }
+        
+        /* Efek Active State (Menu yang sedang dibuka menggunakan warna Putih Bersih) */
+        .nav-links li.active a {
+            background: #ffffff;
+            color: #0F172A;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+        }
+        .nav-links li.active a i { color: var(--pink-accent); }
+
+        .logout-btn { 
+            background: #ffffff; 
+            border: 1px solid #CBD5E1; 
+            padding: 12px; 
+            color: #EF4444; 
+            border-radius: 12px; 
+            cursor: pointer; 
+            font-weight: 600; 
+            margin-top: 20px; 
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: 0.2s;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+            width: 100%;
+        }
+        .logout-btn:hover { background: #EF4444; color: white; border-color: #EF4444; }
+
+        /* KONTEN UTAMA SPA */
+        .main-wrapper { flex-grow: 1; padding: 35px; overflow-y: auto; }
+        .spa-page { display: none; }
+        .spa-page.active-page { display: block; animation: fadeIn 0.3s ease-in-out; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Komponen Kartu Putih */
+        .card { background: white; padding: 25px; border-radius: 20px; box-shadow: 0 4px 18px rgba(0,0,0,0.03); margin-bottom: 25px; border: 1px solid #E2E8F0; }
+        h2, h3 { color: #334155; margin-bottom: 15px; font-size: 17px; border-bottom: 2px solid #F1F5F9; padding-bottom: 8px; font-weight: 600; }
+
+        /* Profile Header */
+        .profile-header { display: flex; gap: 50px; align-items: center; border-left: 6px solid var(--pink-accent); }
+        .profile-img { width: 120px; height: 120px; border-radius: 50%; border: 3px solid #E2E8F0; object-fit: cover; }
+        .profile-text h1 { color: #1E293B; font-size: 22px; }
+        .profile-text p { font-size: 13.5px; color: #64748B; line-height: 1.6; margin-top: 5px; }
+
+        .info-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+        .info-card ul, .info-card ol { padding-left: 18px; font-size: 13px; color: #475569; line-height: 1.8; }
+        .info-card a { color: #3b82f6; text-decoration: none; font-weight: 500; }
+        
+        .fav-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .fav-table th, .fav-table td { padding: 10px; border-bottom: 1px solid #F1F5F9; text-align: left; }
+        .fav-table th { color: var(--pink-accent); font-weight: 600; }
+
+        #form-artikel input, #form-artikel textarea { width: 100%; padding: 12px; margin-bottom: 12px; border: 1px solid #E2E8F0; border-radius: 10px; background: #FAFAFA; outline: none; font-size: 13px; }
+        #form-artikel input:focus, #form-artikel textarea:focus { border-color: #94A3B8; background: #fff; }
+        #save-btn { background: #475569; color: white; border: none; padding: 12px 25px; border-radius: 10px; cursor: pointer; font-weight: 600; transition: 0.2s; font-size: 13px; }
+        #save-btn:hover { background: #334155; }
+
+        .contact-grid { display: flex; flex-direction: column; gap: 15px; }
+        .form-group-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .form-group { display: flex; flex-direction: column; gap: 5px; }
+        .form-group label { font-size: 12.5px; font-weight: 600; color: #64748B; }
+        .form-group input, .form-group textarea { padding: 12px; border: 1px solid #E2E8F0; border-radius: 10px; font-size: 13px; background: #FAFAFA; outline: none; }
+        .form-group input:focus, .form-group textarea:focus { border-color: #94A3B8; background: #fff; }
+        
+        .btn-submit { 
+            background: #475569; color: #ffffff; border: none; padding: 12px 35px; border-radius: 10px; 
+            font-weight: 600; font-size: 13px; cursor: pointer; transition: 0.2s; align-self: flex-start;
+            margin-top: 5px;
+        }
+        .btn-submit:hover { background: #334155; }
+
+        .article-table { width: 100%; border-collapse: collapse; margin-top: 5px; }
+        .article-table th { text-align: left; font-size: 12px; color: #64748B; padding: 12px 10px; border-bottom: 2px solid #E2E8F0; font-weight: 600; }
+        .article-table td { padding: 14px 10px; font-size: 13px; border-bottom: 1px solid #F1F5F9; color: #334155; }
+
+        /* Cluster Marker Pin CSS (Challenge 1) */
+        .map-cluster-pin {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- SIDEBAR: Silver Palette dengan Menu Berdasarkan Struktur File Nyata -->
+    <aside class="sidebar">
+        <div class="brand">
+            <i class="fa-solid fa-sliders"></i> Content Management System
+        </div>
+        <ul class="nav-links">
+            <li class="nav-item active" data-target="page-dashboard">
+                <a href="#"><i class="fa-solid fa-chart-line"></i> Dashboard Overview</a>
+            </li>
+            <!-- Mengarahkan ke file profile.html di dalam folder profile -->
+            <li class="nav-item">
+                <a href="profile/profile.html"><i class="fa-solid fa-user-gear"></i> Lihat Profil Web</a>
+            </li>
+            <li class="nav-item" data-target="page-tambah-artikel">
+                <a href="#"><i class="fa-solid fa-camera-retro"></i> Manajemen Artikel</a>
+            </li>
+            <li class="nav-item" data-target="page-riwayat">
+                <a href="#"><i class="fa-solid fa-clock-rotate-left"></i> Riwayat Artikel</a>
+            </li>
+            <li class="nav-item" data-target="page-peta">
+                <a href="#"><i class="fa-solid fa-map-location-dot"></i> Peta Artikel</a>
+            </li>
+        </ul>
+        
+        <!-- Tombol Aktifkan Notifikasi (Praktikum 10) -->
+        <button class="nav-link nav-link--btn" id="btn-enable-push" type="button" style="display: none; background: #ffffff; border: 1px solid #CBD5E1; padding: 12px; color: #475569; border-radius: 12px; cursor: pointer; font-weight: 600; margin-top: 10px; align-items: center; justify-content: center; gap: 10px; width: 100%;"><i class="fa-solid fa-bell"></i> Aktifkan Notifikasi</button>
+
+        <button class="logout-btn"><i class="fa-solid fa-power-off"></i> Keluar Sistem</button>
+    </aside>
+
+    <div class="main-wrapper" id="main-content">
+        
+        <!-- ================= HALAMAN 1: DASHBOARD OVERVIEW ================= -->
+        <div id="page-dashboard" class="spa-page active-page">
+            <section class="card profile-header">
+                <img src="nisa.jpeg" class="profile-img" alt="Foto Faiqotun Nisa">
+                <div class="profile-text">
+                    <h1>Faiqotun Nisa</h1>
+                    <p>Saya adalah seorang mahasiswa <strong>Informatika</strong> berusia 20 tahun yang berdomisili di Cilacap. Saat ini fokus mengembangkan keahlian di bidang <em>analisis data</em> dan web development.</p>
+                </div>
+            </section>
+
+            <div class="info-grid">
+                <div class="card info-card">
+                    <h3>Hobbies</h3>
+                    <ul>
+                        <li><a href="#">Menyanyi</a></li>
+                        <li><a href="#">Menulis fiksi AU & Novel</a></li>
+                        <li><a href="#">Memasak</a></li>
+                        <li><a href="#">Studi Inggris Mandiri</a></li>
+                    </ul>
+                </div>
+                <div class="card info-card">
+                    <h3>Goals</h3>
+                    <ol>
+                        <li>Proyek Data Analysis akurat</li>
+                        <li>Meningkatkan Speaking English</li>
+                        <li>Melanjutkan S2 Luar Negeri</li>
+                    </ol>
+                </div>
+                <div class="card info-card">
+                    <h3>My Favorites</h3>
+                    <table class="fav-table">
+                        <thead>
+                            <tr><th>Kategori</th><th>Favorite</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Makanan</td><td>Salad Buah</td></tr>
+                            <tr><td>Buku</td><td>Tere Liye Series BUMI</td></tr>
+                            <tr><td>Warna</td><td>Putih, Biru, Kuning</td></tr>
+                            <tr><td>Film</td><td>Boboiboy</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <section class="card">
+                <h3>Contact Us</h3>
+                <form class="contact-grid">
+                    <div class="form-group-row">
+                        <div class="form-group">
+                            <label>Your Name</label>
+                            <input type="text" placeholder="E.g John Doe">
+                        </div>
+                        <div class="form-group">
+                            <label>Email</label>
+                            <input type="email" placeholder="E.g johndoe@mail.com">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Phone Number</label>
+                        <input type="tel" placeholder="+62 08123456789">
+                    </div>
+                    <div class="form-group">
+                        <label>Questions</label>
+                        <textarea placeholder="Input your questions" rows="3"></textarea>
+                    </div>
+                    <button type="submit" class="btn-submit">Submit</button>
+                </form>
+            </section>
+        </div>
+
+        <!-- ================= HALAMAN 2: MANAJEMEN ARTIKEL (INPUT & CAMERA) ================= -->
+        <div id="page-tambah-artikel" class="spa-page">
+            <section class="card">
+                <h3>Buat Postingan Artikel Baru</h3>
+                <form id="form-artikel">
+                    <input type="text" id="input-judul" placeholder="Masukkan Judul Artikel..." required>
+                    <textarea id="input-konten" rows="4" placeholder="Tulis isi konten artikel di sini..." required></textarea>
+                    
+                    <!-- Status lokasi (Geolocation API - Praktikum 2) -->
+                    <p id="geo-status" class="geo-status" aria-live="polite" style="font-size: 0.85rem; margin: -5px 0 15px; color: #64748B; font-weight: 500;"></p>
+                    
+                    <div style="margin-bottom: 15px; background: #F8FAFC; padding: 20px; border-radius: 12px; border: 1px dashed #CBD5E1;">
+                        <label style="font-weight: 600; font-size: 13px; display: block; margin-bottom: 10px; color: #475569;">Ambil Gambar via Kamera Web:</label>
+                        
+                        <video id="webcam" autoplay playsinline style="width: 100%; max-width: 320px; border-radius: 8px; background: #1E293B; display: block; margin-bottom: 12px;"></video>
+                        
+                        <button type="button" id="btn-capture" style="width: auto; background-color: #10B981; padding: 8px 16px; font-size: 12.5px; margin-bottom: 10px; border: none; color: white; border-radius: 6px; cursor: pointer; font-weight: 500;">Jepret Foto (Grayscale)</button>
+                        <button type="button" id="btn-retake" style="width: auto; background-color: #F97316; padding: 8px 16px; font-size: 12.5px; margin-bottom: 10px; margin-left: 5px; border: none; color: white; border-radius: 6px; cursor: pointer; font-weight: 500; display: none;">Foto Ulang</button>
+                        
+                        <canvas id="canvas-kamera" style="display: none;"></canvas>
+                        <img id="preview-foto" alt="Hasil Foto Artikel" style="width: 100%; max-width: 320px; border-radius: 8px; border: 1px solid #CBD5E1; display: none; margin-top: 10px;" />
+                    </div>
+                    <button type="submit" id="save-btn"><i class="fa-solid fa-cloud-arrow-up"></i> Simpan Artikel Ke Sistem</button>
+                </form>
+            </section>
+        </div>
+
+        <!-- ================= HALAMAN 3: RIWAYAT ARTIKEL (TABEL DATA saja) ================= -->
+        <div id="page-riwayat" class="spa-page">
+            <section class="card">
+                <h3>Daftar Riwayat Publikasi Artikel</h3>
+                <p style="font-size: 13px; color: #64748B; margin-bottom: 15px;">Berikut adalah database lokal seluruh artikel profile yang telah berhasil diunggah.</p>
+                <table class="article-table">
+                    <thead>
+                        <tr>
+                            <th>JUDUL ARTIKEL</th>
+                            <th>GAMBAR</th>
+                            <th>TANGGAL UNGGAH</th>
+                            <th style="text-align: right;">MANIPULASI DATA</th>
+                        </tr>
+                    </thead>
+                    <tbody id="container-artikel">
+                        <!-- Data dimasukkan oleh skrip JavaScript -->
+                    </tbody>
+                </table>
+            </section>
+        </div>
+
+        <!-- ================= HALAMAN 4: PETA LOKASI ARTIKEL (Praktikum 5) ================= -->
+        <div id="page-peta" class="spa-page">
+            <section class="card">
+                <h3>🗺 Peta Penyebaran Artikel</h3>
+                <p style="font-size: 13px; color: #64748B; margin-bottom: 15px;">Lokasi penyebaran seluruh artikel profile yang terlampir koordinatnya.</p>
+                <div id="map-container" style="height: 500px; width: 100%; border-radius: 12px; border: 1px solid #CBD5E1; z-index: 1;"></div>
+            </section>
+        </div>
+
+    </div>
+
+    <!-- ================= MODAL DETAIL ARTIKEL (Praktikum 6) ================= -->
+    <div id="modal-detail" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.4); z-index: 9999; justify-content: center; align-items: center; backdrop-filter: blur(5px);">
+        <div style="background: white; border-radius: 20px; width: 90%; max-width: 600px; max-height: 90vh; overflow-y: auto; padding: 30px; box-shadow: 0 10px 25px rgba(0,0,0,0.15); position: relative; display: flex; flex-direction: column; gap: 15px;">
+            <button id="close-modal-detail" style="position: absolute; top: 15px; right: 15px; background: none; border: none; font-size: 28px; cursor: pointer; color: #94A3B8; font-weight: 300;">&times;</button>
+            <h2 id="detail-judul" style="border: none; padding: 0; margin: 0; font-size: 22px; color: #1E293B; font-weight: 600;">Judul Artikel</h2>
+            <p id="detail-tanggal" style="font-size: 12.5px; color: #64748B; margin-top: -10px; border-bottom: 1px solid #F1F5F9; padding-bottom: 8px;">Tanggal unggah</p>
+            
+            <div id="detail-foto-container">
+                <img id="detail-foto" src="" style="width: 100%; max-height: 280px; object-fit: cover; border-radius: 12px; display: none;" />
+            </div>
+            
+            <div id="detail-konten" style="font-size: 14px; color: #334155; line-height: 1.6; white-space: pre-line; margin-bottom: 10px;">Konten artikel</div>
+            
+            <div id="detail-map-section" style="display: none; border-top: 1px solid #F1F5F9; padding-top: 15px;">
+                <h4 style="font-size: 13.5px; font-weight: 600; color: #475569; margin-bottom: 8px;">📍 Lokasi Publikasi</h4>
+                <div id="detail-map-container" style="height: 220px; width: 100%; border-radius: 12px; border: 1px solid #CBD5E1; z-index: 1;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    
+    <!-- SCRIPT UTAMA PENGATUR SWITCH SPA & SIKLUS HIDUP WEBCAM -->
+    <script type="module">
+        import { initRouter } from './router.js';
+        import { initSeaAnimation } from './animations.js';
+        import { startCamera, captureAndFilterFrame, stopCamera } from './camera.js';
+        import { getCurrentCoords } from './geo.js';
+        import { initPushUI } from './push.js';
+        
+        initRouter();
+        initSeaAnimation();
+        initPushUI();
+
+        // Variabel lokal untuk menyimpan koordinat selama sesi penambahan artikel
+        let _coords = null;
+
+        // Registrasi Service Worker di secure context (Praktikum 7)
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker
+                    .register('/sw.js')
+                    .then((reg) => console.log('[CMS Profil] SW aktif, scope:', reg.scope))
+                    .catch((err) => console.error('[CMS Profil] Gagal daftar SW:', err));
+            });
+        }
+
+        // LOGIKA FILTER SWITCHING HALAMAN INTERNAL
+        const menuItems = document.querySelectorAll('.nav-item');
+        const pages = document.querySelectorAll('.spa-page');
+
+        menuItems.forEach(item => {
+            if(item.hasAttribute('data-target')) {
+                item.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    
+                    menuItems.forEach(i => i.classList.remove('active'));
+                    item.classList.add('active');
+                    
+                    const targetPageId = item.getAttribute('data-target');
+                    pages.forEach(page => {
+                        page.classList.remove('active-page');
+                        if(page.id === targetPageId) {
+                            page.classList.add('active-page');
+                        }
+                    });
+
+                    siapkanKamera();
+
+                    // Peta Artikel dimuat ketika tab Peta diklik (Praktikum 5)
+                    if (targetPageId === 'page-peta') {
+                        tampilkanPeta();
+                    }
+                });
+            }
+        });
+
+        // Ambil lokasi Geolocation secara paralel (Praktikum 2)
+        async function captureLocation() {
+            const statusEl = document.getElementById('geo-status');
+            if (statusEl) {
+                statusEl.textContent = '📍 Mengambil lokasi GPS…';
+                statusEl.style.color = '#64748B';
+            }
+
+            _coords = await getCurrentCoords();
+            window.capturedCoords = _coords; // Sediakan di global window agar script.js dapat membaca koordinat ini
+
+            if (!statusEl) return;
+            if (_coords) {
+                const { lat, lon } = _coords;
+                statusEl.textContent = `📍 Lokasi terlampir (${lat.toFixed(4)}, ${lon.toFixed(4)})`;
+                statusEl.style.color = '#10B981'; // Sukses (Hijau)
+            } else {
+                statusEl.textContent = '📍 Tanpa lokasi (izin ditolak atau tidak tersedia)';
+                statusEl.style.color = '#F97316'; // Warning (Orange)
+            }
+        }
+
+        // LIFECYCLE WEBCAM OTOMATIS
+        function siapkanKamera() {
+            const videoElement = document.getElementById('webcam');
+            const canvasElement = document.getElementById('canvas-kamera');
+            const previewImageElement = document.getElementById('preview-foto');
+            const btnCapture = document.getElementById('btn-capture');
+            const btnRetake = document.getElementById('btn-retake');
+            
+            // Kamera mendeteksi kecocokan elemen pada halaman Manajemen Artikel yang aktif
+            const tabArtikelAktif = document.getElementById('page-tambah-artikel') && document.getElementById('page-tambah-artikel').classList.contains('active-page');
+
+            if (videoElement && btnCapture && btnRetake && tabArtikelAktif) {
+                startCamera(videoElement);
+
+                btnCapture.onclick = () => {
+                    captureAndFilterFrame(videoElement, canvasElement, previewImageElement);
+                    videoElement.style.display = 'none';
+                    btnCapture.style.display = 'none';
+                    previewImageElement.style.display = 'block';
+                    btnRetake.style.display = 'inline-block';
+                    
+                    // Trigger pengambilan koordinat lokasi GPS
+                    captureLocation();
+                };
+
+                btnRetake.onclick = () => {
+                    previewImageElement.style.display = 'none';
+                    btnRetake.style.display = 'none';
+                    videoElement.style.display = 'block';
+                    btnCapture.style.display = 'inline-block';
+                    
+                    // Reset koordinat lokasi
+                    _coords = null;
+                    window.capturedCoords = null;
+                    const statusEl = document.getElementById('geo-status');
+                    if (statusEl) statusEl.textContent = '';
+                };
+            } else {
+                stopCamera();
+            }
+        }
+
+        // Jalankan saat pertama kali dibuka
+        siapkanKamera();
+
+        // ================= INTEGRASI LEAFLET PETA ARTIKEL =================
+        let leafletMap = null;
+
+        async function tampilkanPeta() {
+            // Bersihkan instansi peta sebelumnya untuk menghindari error "Container already initialized"
+            if (leafletMap) {
+                leafletMap.remove();
+                leafletMap = null;
+            }
+
+            const mapEl = document.getElementById('map-container');
+            if (!mapEl) return;
+
+            // Pusat peta default: Cilacap
+            leafletMap = L.map(mapEl).setView([-7.7256, 109.0095], 11);
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors',
+                maxZoom: 19,
+            }).addTo(leafletMap);
+
+            try {
+                const respon = await fetch('/api/artikel');
+                const articles = await respon.json();
+                
+                // Saring artikel yang memiliki koordinat valid
+                const located = articles.filter(s => s.lat !== null && s.lon !== null);
+                
+                if (located.length === 0) {
+                    L.popup()
+                        .setLatLng(leafletMap.getCenter())
+                        .setContent('Belum ada artikel dengan lokasi terlampir.')
+                        .openOn(leafletMap);
+                    return;
+                }
+
+                // Challenge 1: Logika Marker Clustering Sederhana (< 0.01 derajat)
+                const clusters = [];
+                located.forEach(item => {
+                    let addedToCluster = false;
+                    for (const cluster of clusters) {
+                        const first = cluster[0];
+                        const latDiff = Math.abs(first.lat - item.lat);
+                        const lonDiff = Math.abs(first.lon - item.lon);
+                        if (latDiff < 0.01 && lonDiff < 0.01) {
+                            cluster.push(item);
+                            addedToCluster = true;
+                            break;
+                        }
+                    }
+                    if (!addedToCluster) {
+                        clusters.push([item]);
+                    }
+                });
+
+                const latLngs = [];
+
+                clusters.forEach(cluster => {
+                    if (cluster.length === 1) {
+                        // Single marker
+                        const item = cluster[0];
+                        const latVal = parseFloat(item.lat);
+                        const lonVal = parseFloat(item.lon);
+
+                        const customIcon = L.divIcon({
+                            className: 'map-pin',
+                            html: '<span style="font-size: 1.75rem; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.5));">📷</span>',
+                            iconSize: [36, 36],
+                            iconAnchor: [18, 36],
+                            popupAnchor: [0, -34]
+                        });
+
+                        const marker = L.marker([latVal, lonVal], { icon: customIcon }).addTo(leafletMap);
+                        
+                        const popupContent = `
+                            <div style="width: 180px; font-family: 'Poppins', sans-serif;">
+                                ${item.foto ? `<img src="${item.foto}" style="width:100%; height:100px; object-fit:cover; border-radius:6px;" />` : ''}
+                                <h4 style="margin: 8px 0 4px; font-size:13px; font-weight:600; color:#333;">${item.judul}</h4>
+                                <p style="margin: 0; font-size:11px; color:#666;">${new Date(item.tanggal).toLocaleDateString('id-ID')}</p>
+                                <button onclick="bukaDetailArtikel(${item.id})" style="background: #475569; color: white; border: none; padding: 6px 8px; border-radius: 6px; font-size: 11px; margin-top: 8px; cursor: pointer; width: 100%; font-weight: 500;">Lihat Detail</button>
+                            </div>
+                        `;
+                        marker.bindPopup(popupContent);
+                        latLngs.push([latVal, lonVal]);
+                    } else {
+                        // Cluster marker (Challenge 1)
+                        const avgLat = cluster.reduce((sum, item) => sum + parseFloat(item.lat), 0) / cluster.length;
+                        const avgLon = cluster.reduce((sum, item) => sum + parseFloat(item.lon), 0) / cluster.length;
+
+                        const clusterIcon = L.divIcon({
+                            className: 'map-cluster-pin',
+                            html: `
+                                <div style="background: var(--pink-accent); color: white; border-radius: 50%; width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; font-weight: 600; border: 3px solid white; box-shadow: 0 4px 10px rgba(0,0,0,0.25); font-size: 13px;">
+                                    ${cluster.length}
+                                </div>
+                            `,
+                            iconSize: [42, 42],
+                            iconAnchor: [21, 21]
+                        });
+
+                        const marker = L.marker([avgLat, avgLon], { icon: clusterIcon }).addTo(leafletMap);
+                        
+                        let popupContent = `<div style="width: 200px; max-height: 250px; overflow-y: auto; font-family: 'Poppins', sans-serif;">`;
+                        popupContent += `<h4 style="margin: 0 0 10px; font-size:12px; font-weight:600; color:#64748B; border-bottom:1px solid #eee; padding-bottom:5px;">📂 ${cluster.length} Artikel di area ini</h4>`;
+                        
+                        cluster.forEach(item => {
+                            popupContent += `
+                                <div style="margin-bottom: 8px; display: flex; gap: 8px; align-items: center;">
+                                    ${item.foto ? `<img src="${item.foto}" style="width:40px; height:30px; object-fit:cover; border-radius:4px;" />` : ''}
+                                    <div style="flex-grow: 1;">
+                                        <a href="#" onclick="bukaDetailArtikel(${item.id}); return false;" style="font-weight:600; font-size:11.5px; color:#1E293B; text-decoration:none; display: block; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${item.judul}</a>
+                                        <div style="font-size:9.5px; color:#94A3B8;">${new Date(item.tanggal).toLocaleDateString('id-ID')}</div>
+                                    </div>
+                                </div>
+                            `;
+                        });
+                        popupContent += `</div>`;
+                        marker.bindPopup(popupContent);
+                        latLngs.push([avgLat, avgLon]);
+                    }
+                });
+
+                if (latLngs.length === 1) {
+                    leafletMap.setView(latLngs[0], 14);
+                } else if (latLngs.length > 1) {
+                    leafletMap.fitBounds(latLngs, { padding: [40, 40] });
+                }
+
+                // Paksa Leaflet menghitung ukuran container SPA
+                setTimeout(() => leafletMap.invalidateSize(), 100);
+
+            } catch (err) {
+                console.error("Gagal load peta artikel:", err);
+            }
+        }
+
+        // ================= MODAL DETAIL ARTIKEL & MINI-MAP (Praktikum 6) =================
+        let detailMap = null;
+
+        window.bukaDetailArtikel = async function(id) {
+            try {
+                const respon = await fetch('/api/artikel');
+                const articles = await respon.json();
+                const item = articles.find(a => a.id == id);
+                if (!item) return;
+
+                // Tampilkan modal
+                const modal = document.getElementById('modal-detail');
+                modal.style.display = 'flex';
+
+                document.getElementById('detail-judul').textContent = item.judul;
+                
+                const opsiTanggal = { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' };
+                document.getElementById('detail-tanggal').textContent = `Diupload pada: ${new Date(item.tanggal).toLocaleDateString('id-ID', opsiTanggal)}`;
+                
+                const img = document.getElementById('detail-foto');
+                if (item.foto) {
+                    img.src = item.foto;
+                    img.style.display = 'block';
+                } else {
+                    img.style.display = 'none';
+                }
+
+                document.getElementById('detail-konten').textContent = item.konten;
+
+                const mapSection = document.getElementById('detail-map-section');
+                if (item.lat !== null && item.lon !== null) {
+                    mapSection.style.display = 'block';
+                    
+                    // Bersihkan instansi mini-map sebelumnya
+                    if (detailMap) {
+                        detailMap.remove();
+                        detailMap = null;
+                    }
+
+                    // Berikan sedikit jeda waktu agar DOM modal merender container peta sepenuhnya
+                    setTimeout(() => {
+                        const detailMapEl = document.getElementById('detail-map-container');
+                        const latVal = parseFloat(item.lat);
+                        const lonVal = parseFloat(item.lon);
+
+                        detailMap = L.map(detailMapEl, { attributionControl: false }).setView([latVal, lonVal], 14);
+                        
+                        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                            maxZoom: 19
+                        }).addTo(detailMap);
+
+                        const customIcon = L.divIcon({
+                            className: 'map-pin',
+                            html: '<span style="font-size: 1.75rem; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.5));">📷</span>',
+                            iconSize: [36, 36],
+                            iconAnchor: [18, 36]
+                        });
+
+                        L.marker([latVal, lonVal], { icon: customIcon })
+                            .addTo(detailMap)
+                            .bindPopup(`<strong>${item.judul}</strong>`)
+                            .openPopup();
+
+                        detailMap.invalidateSize();
+                    }, 250);
+                } else {
+                    mapSection.style.display = 'none';
+                }
+            } catch (err) {
+                console.error("Gagal membuka detail artikel:", err);
+            }
+        };
+
+        // Event listener menutup modal detail
+        document.getElementById('close-modal-detail').addEventListener('click', closeModal);
+        document.getElementById('modal-detail').addEventListener('click', (e) => {
+            if (e.target === document.getElementById('modal-detail')) {
+                closeModal();
+            }
+        });
+
+        function closeModal() {
+            document.getElementById('modal-detail').style.display = 'none';
+            if (detailMap) {
+                detailMap.remove();
+                detailMap = null;
+            }
+        }
+    </script>
+</body>
+</html>
