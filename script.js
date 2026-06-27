@@ -15,7 +15,7 @@ if (logoutBtn) {
 }
 
 // --- 2. INTEGRASI CMS BACKEND ---
-const API_URL = 'http://localhost:3000/api';
+const API_URL = 'http://backend-production-be47c.up.railway.app/api';
 const form = document.getElementById('form-artikel');
 const listContainer = document.getElementById('container-artikel');
 
